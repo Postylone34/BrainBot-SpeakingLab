@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BrainBot Speaking Lab · 3º Secundaria</title>
+<style>
+/* ===== Paleta tomada del robot: azul, cian, navy y blanco ===== */
+:root{--b:#1e78e6;--c:#3fc8ff;--n:#0d2a4d;--bg:#eaf1f8;--t:#16314f;--m:#5b7391;--ok:#16a34a;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:linear-gradient(180deg,#f6f9fd,var(--bg));color:var(--t);min-height:100vh}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;background:var(--n);color:#fff;flex-wrap:wrap}
+header h1{font-size:1.15rem;letter-spacing:.5px}header h1 span{color:var(--c)}
+.pill{background:rgba(63,200,255,.18);border:1px solid var(--c);color:var(--c);padding:4px 12px;border-radius:99px;font-size:.8rem;font-weight:600}
+.xp{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:.8rem}
+.bar{height:8px;background:#dbe6f3;border-radius:9px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--b),var(--c));border-radius:9px;transition:width .6s}
+header .bar{width:110px;background:rgba(255,255,255,.2)}
+main{display:grid;grid-template-columns:340px 1fr;gap:18px;padding:18px;max-width:1150px;margin:auto}
+.card{background:#fff;border-radius:20px;box-shadow:0 6px 24px rgba(13,42,77,.08);padding:18px}
+/* ===== Robot ===== */
+.robot{text-align:center;position:sticky;top:12px;align-self:start}
+.stage{position:relative;border-radius:18px;background:radial-gradient(circle at 50% 40%,#f7fbff,#e3edf8);padding:6px}
+.stage img{width:100%;max-height:340px;object-fit:contain;mix-blend-mode:multiply;transform-origin:50% 90%;animation:float 4s ease-in-out infinite}
+.stage:before{content:"";position:absolute;inset:14% 18%;border-radius:50%;box-shadow:0 0 0 0 rgba(63,200,255,.0);transition:.3s}
+.listening .stage:before{animation:ring 1.4s infinite}.listening img{transform:scale(1.04) rotate(-2deg);animation:none}
+.thinking img{animation:sway 1.2s ease-in-out infinite}
+.speaking img{animation:talk .45s ease-in-out infinite}
+.happy img{animation:jump .6s ease-in-out 2}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-10px) rotate(1.5deg)}}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes talk{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.025)}}
+@keyframes jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px) rotate(4deg)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(63,200,255,.55)}100%{box-shadow:0 0 0 46px rgba(63,200,255,0)}}
+.eq{display:flex;gap:4px;justify-content:center;height:22px;align-items:flex-end;margin:8px 0}
+.eq i{width:6px;height:5px;background:var(--c);border-radius:3px}
+.speaking .eq i{animation:eq .5s ease-in-out infinite alternate}.speaking .eq i:nth-child(2){animation-delay:.1s}.speaking .eq i:nth-child(3){animation-delay:.2s}.speaking .eq i:nth-child(4){animation-delay:.3s}.speaking .eq i:nth-child(5){animation-delay:.15s}
+@keyframes eq{to{height:22px}}
+.bubble{background:var(--n);color:#fff;border-radius:16px;padding:10px 14px;font-size:.92rem;min-height:48px;position:relative}
+.bubble:before{content:"";position:absolute;top:-8px;left:50%;border:8px solid transparent;border-top:0;border-bottom-color:var(--n);margin-left:-8px}
+/* ===== Vistas ===== */
+h2{font-size:1.1rem;margin-bottom:10px}
+.tier{margin-bottom:16px}.tier h3{font-size:.85rem;color:var(--m);text-transform:uppercase;letter-spacing:1px;margin:6px 0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.topic{border:2px solid #dbe6f3;border-radius:16px;padding:14px;cursor:pointer;background:#fff;text-align:left;font:inherit;color:inherit;transition:.2s}
+.topic:hover:not(.lock){border-color:var(--b);transform:translateY(-2px);box-shadow:0 6px 16px rgba(30,120,230,.18)}
+.topic b{display:block;margin:4px 0}.topic small{color:var(--m)}.topic.lock{opacity:.55;cursor:not-allowed;background:#f3f6fa}
+.badge{float:right;font-size:.75rem;font-weight:700;color:var(--ok)}
+.hist{font-size:.85rem;display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eef2f7}
+.chat{height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px;background:#f5f9fd;border-radius:14px}
+.msg{max-width:85%;padding:9px 13px;border-radius:14px;font-size:.95rem;line-height:1.35}
+.msg.bot{background:#fff;border:1px solid #dbe6f3;align-self:flex-start}.msg.me{background:var(--b);color:#fff;align-self:flex-end}
+.fb{align-self:flex-start;background:#eaf7ff;border-left:4px solid var(--c);border-radius:10px;padding:9px 12px;font-size:.85rem;max-width:92%}
+.fb .mini{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}.fb .mini span{background:#fff;border-radius:8px;padding:2px 8px;font-weight:600}
+.live{min-height:30px;margin:10px 0 4px;color:var(--m);font-style:italic;text-align:center}
+.ctrl{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+#mic{width:84px;height:84px;border-radius:50%;border:0;font-size:2rem;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--b),var(--c));box-shadow:0 6px 18px rgba(30,120,230,.45);transition:.2s}
+#mic.listening{background:linear-gradient(135deg,#ef4444,#f97316);animation:pulse 1s infinite}
+#mic.busy{background:#9fb3c8;box-shadow:none;cursor:wait}
+@keyframes pulse{50%{transform:scale(1.1)}}
+.btn{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:#e3edf8;color:var(--n)}.btn.p{background:var(--b);color:#fff}
+.txt{display:flex;gap:8px;margin-top:12px}.txt input{flex:1;border:2px solid #dbe6f3;border-radius:12px;padding:9px 12px;font:inherit}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:8px}.dots i{width:12px;height:12px;border-radius:50%;background:#dbe6f3}.dots i.on{background:var(--c)}.dots i.done{background:var(--ok)}
+.sc{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;margin:6px 0;font-size:.9rem}
+.big{font-size:2.6rem;font-weight:800;color:var(--b);text-align:center}
+.note{font-size:.8rem;color:var(--m);margin-top:8px}
+@media(max-width:820px){main{grid-template-columns:1fr;padding:10px}.robot{position:static}.stage img{max-height:210px}.xp{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🤖 BrainBot <span>Speaking Lab</span></h1>
+  <span class="pill" id="lvl"></span>
+  <div class="xp"><span id="xpt"></span><div class="bar"><i id="xpb"></i></div></div>
+</header>
+<main>
+  <aside class="card robot" id="robot">
+    <div class="stage"><img src="assets/robot.jpg" alt="BrainBot"></div>
+    <div class="eq"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="bubble" id="bubble">Hi! I'm BrainBot. Let's practice English together! 👋</div>
+    <p class="note" id="rstate">Listo</p>
+  </aside>
+  <section class="card" id="view"></section>
+</main>
+
+<script>
+/* =========================================================
+   BrainBot Speaking Lab — lógica completa
+   Secciones: 1) Datos  2) Estado  3) Voz  4) Evaluación
+              5) Sesión  6) Vistas
+   ========================================================= */
+
+/* ---------- 1) DATOS: temas del programa (Pertenencia cultural / Personajes históricos) ----------
+   Cada pregunta: [texto, palabras clave, regex de estructura objetivo, consejo]
+   tiers: [fácil, medio, difícil] — el bot sube o baja de tier según el desempeño. */
+const TOPICS=[
+{id:'t1',lv:0,icon:'🪪',name:'Life Stories: TO BE in the past',desc:'was / were, wasn’t / weren’t',tiers:[
+ [["Hello! Where were you yesterday afternoon?","home school park house friend street","\\b(was|were)\\b","Try: I was at home."],
+  ["Were you at school last Monday? Say yes or no and add a sentence.","yes no school monday","\\b(yes|no)\\b.*\\b(was|wasn't|were|weren't)\\b","Try: Yes, I was at school."]],
+ [["Were you tired yesterday? Use a short form like wasn't.","tired yesterday sleep","wasn't|weren't","Use a contraction: I wasn't tired."],
+  ["Who was with you last weekend, and where were you?","friend family mother brother weekend","\\b(was|were)\\b.*\\b(with|at|in)\\b","Try: My cousin was with me at the park."]],
+ [["Tell me about your last birthday. Where were you and who was there?","birthday party family friends cake","\\b(was|were)\\b","Use was/were: My friends were at my house."],
+  ["What were you like when you were five years old?","shy happy small funny quiet playful","\\bwas\\b","Try: I was small and shy."]]]},
+{id:'t2',lv:0,icon:'❓',name:'Yes/No Questions & Past Time Expressions',desc:'yesterday, last week, ago',tiers:[
+ [["Were you at home last night?","home night yes no","\\b(yes|no)\\b","Start with: Yes, I was / No, I wasn't."],
+  ["Was it sunny yesterday?","sunny cloudy rainy yesterday weather","\\b(yes|no)\\b","Answer: Yes, it was."]],
+ [["Were you in class two days ago?","class ago days school","\\bago\\b","Use ago: two days ago."],
+  ["Was your last vacation long? When was it?","vacation holiday ago last year month","\\b(last|ago|yesterday|in \\d{4})\\b","Use a time expression: last July."]],
+ [["Were you and your friends at a party last month? Tell me about it.","party last month friends music","\\b(last|ago|yesterday)\\b","Combine: We were at a party last month."],
+  ["Where were you three years ago? Was it different from today?","ago years different school city","\\bago\\b","Try: Three years ago I was in primary school."]]]},
+{id:'t3',lv:1,icon:'🔎',name:'WH- Questions with BE in the past',desc:'What · Where · Who · Why · When',tiers:[
+ [["What was your favorite toy when you were a child?","toy favorite doll car ball game","\\bwas\\b","My favorite toy was a ball."],
+  ["Where was your last birthday party?","birthday party house park restaurant","\\b(at|in)\\b","It was at my house."]],
+ [["Who was your best teacher in primary school, and why?","teacher kind funny because school","\\bwas\\b.*\\bbecause\\b","Use because: She was kind because..."],
+  ["When was your best day this year? Why was it special?","day special year because happy","\\b(was|were)\\b.*\\bbecause\\b","Try: It was in June because..."]],
+ [["Why were you late or early to school the last time? What was the reason?","late early bus because reason","\\b(was|were)\\b.*\\b(because|so)\\b","Explain with because."],
+  ["Now you ask me! Make a question with What, Where, Who, Why or When + was/were.","what where who why when was were","\\b(what|where|who|why|when)\\s+(was|were)\\b","Example: Where were you born?"]]]},
+{id:'t4',lv:1,icon:'🌟',name:'Famous People & Adjectives',desc:'People from my community and country',tiers:[
+ [["Who is a famous person from your country?","famous singer player president actor","\\b(is|was)\\b","He/She is a singer."],
+  ["Was that person famous long ago or is he or she famous today?","famous today ago history","\\b(was|is)\\b","Use was for the past."]],
+ [["Describe that person with two adjectives.","brave smart kind talented funny strong creative","\\b(was|is)\\b.*\\band\\b|\\b\\w+, \\w+","He was brave and smart."],
+  ["What was that person famous for?","famous for music sport politics invented","\\bfamous for\\b|\\bwas (a|an)\\b","She was famous for her music."]],
+ [["Who was a famous person in your community, and why was he or she important?","community important because helped leader","\\b(was|were)\\b.*\\bbecause\\b","Use was + because."],
+  ["Compare two famous people: who was braver or smarter, and why?","braver smarter more than because","\\b(er|more)\\b.*\\bthan\\b","Use than: She was braver than..."]]]},
+{id:'t5',lv:2,icon:'📚',name:'Famous People: Irregular Verbs',desc:'wrote, won, went, became…',tiers:[
+ [["Tell me one thing a famous person did.","did wrote sang won","\\b(did|wrote|sang|won|made|went|became|had|took|gave)\\b","Use irregular verbs: wrote, won..."],
+  ["Did a famous person win a prize? Who?","win won prize award medal","\\b(won|did)\\b","Yes, she won a prize."]],
+ [["What did a famous person write, sing or make?","wrote sang made song book painted","\\b(wrote|sang|made|painted|built|composed)\\b","wrote, sang, made..."],
+  ["Where did that person go or live?","went lived born moved","\\b(went|lived|moved|came|left|stayed)\\b","He went to..."]],
+ [["Tell me a short life story of a famous person using three past verbs.","born became wrote went won lived","(\\b(was|were|went|became|wrote|won|had|took|made|gave|came|saw|began)\\b.*){3}","Use three: was born, became, wrote..."],
+  ["What did that person give or teach to your country?","gave taught country helped changed","\\b(gave|taught|left|brought|changed|built)\\b","She gave / taught..."]]]},
+{id:'t6',lv:2,icon:'🎂',name:'When were you born? Where were you yesterday?',desc:'Prepositions of time & place, phrasal verbs',tiers:[
+ [["When were you born?","born in year month","\\bborn\\b","I was born in 2010."],
+  ["Where were you born?","born city town hospital bolivia","\\bborn\\b.*\\b(in|at)\\b","I was born in La Paz."]],
+ [["Where were you yesterday at eight in the morning?","in at morning yesterday","\\b(at|in|on)\\b","I was at school at eight."],
+  ["What did you do on your last birthday? Use on, at or in.","on at in birthday party","\\b(on|at|in)\\b","On my birthday I..."]],
+ [["Tell me about last weekend: where were you, what did you do, and when?","on saturday sunday at in woke went","\\b(on|at|in)\\b.*\\b(went|did|had|was|were)\\b","Combine places and times."],
+  ["Describe a day you remember well. Use phrasal verbs like wake up, get up or pick up.","woke up got picked gave took put","\\b(woke up|got up|picked up|put on|took off|turned on|looked for|gave up)\\b","Try: I got up at six."]]]}
+];
+const LV=['Principiante','Intermedio','Avanzado'];
+const TURNS=5;
+
+/* ---------- 2) ESTADO (localStorage) ---------- */
+let ST={skill:40,xp:0,best:{},hist:[]};
+try{Object.assign(ST,JSON.parse(localStorage.getItem('brainbot')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('brainbot',JSON.stringify(ST))}catch(e){}};
+const $=s=>document.querySelector(s);
+const level=()=>ST.skill<50?0:ST.skill<75?1:2;          // nivel real según desempeño
+const unlocked=i=>i===0||(ST.best[TOPICS[i-1].id]||0)>=65; // desbloqueo por competencia
+function header(){
+  $('#lvl').textContent='Nivel: '+LV[level()]+' · '+ST.skill+'/100';
+  $('#xpt').textContent=ST.xp+' XP';$('#xpb').style.width=(ST.xp%300)/3+'%';
+}
+
+/* ---------- 3) VOZ: Web Speech API ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let voice=null;
+function pickVoice(){
+  const v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));
+  voice=v.find(x=>/Google US|Samantha|Aria|Jenny|Natural|Ava/i.test(x.name))||v.find(x=>/en-US/i.test(x.lang))||v[0]||null;
+}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function setRobot(state,label){
+  const r=$('#robot');r.className='card robot '+state;
+  $('#rstate').textContent=label||({idle:'Listo',listening:'Escuchando…',thinking:'Pensando…',speaking:'Hablando…',happy:'¡Muy bien!'}[state]);
+}
+function say(text,cb){
+  $('#bubble').textContent=text;
+  if(!('speechSynthesis' in window)){cb&&cb();return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,''));
+  u.lang='en-US';u.rate=.92;u.pitch=1.15;if(voice)u.voice=voice;
+  let done=false;const end=()=>{if(done)return;done=true;setRobot('idle');cb&&cb()};
+  u.onstart=()=>setRobot('speaking');u.onend=end;u.onerror=end;
+  speechSynthesis.speak(u);
+}
+let rec=null,listening=false;
+function toggleMic(){
+  if(S.busy)return;
+  if(listening){rec&&rec.stop();return}
+  if(!SR){alert('Tu navegador no soporta reconocimiento de voz. Usa Chrome o Edge, o escribe tu respuesta.');return}
+  speechSynthesis.cancel();
+  rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=1;
+  let final='',conf=null,t0=null;
+  rec.onstart=()=>{listening=true;$('#mic').className='listening';setRobot('listening');$('#live').textContent='🎙️ Speak now…'};
+  rec.onresult=e=>{
+    if(!t0)t0=Date.now();
+    let interim='';final='';const cs=[];
+    for(let i=0;i<e.results.length;i++){
+      const r=e.results[i];
+      if(r.isFinal){final+=r[0].transcript+' ';cs.push(r[0].confidence)}else interim+=r[0].transcript;
+    }
+    if(cs.length)conf=cs.reduce((a,b)=>a+b,0)/cs.length;
+    $('#live').textContent='“'+(final+interim).trim()+'”';   // transcripción en tiempo real
+  };
+  rec.onerror=e=>{$('#live').textContent=e.error==='not-allowed'?'⚠️ Permite el micrófono en tu navegador.':'No te escuché bien. Intenta de nuevo.'};
+  rec.onend=()=>{
+    listening=false;$('#mic').className='';setRobot('idle');
+    if(final.trim())answer(final.trim(),conf,t0?(Date.now()-t0)/1000:0);
+  };
+  rec.start();
+}
+
+/* ---------- 4) EVALUACIÓN DEL SPEAKING ----------
+   Vocabulario  → palabras clave del tema usadas
+   Gramática    → errores típicos (was/were, verbos irregulares) + estructura objetivo
+   Fluidez      → longitud de la respuesta, ritmo (palabras/seg) y muletillas
+   Pronunciación→ confianza del reconocedor de voz (aprox.)
+   Interacción  → ¿respondió a la pregunta? ¿frase completa? */
+const ERR=[
+ [/\b(i|he|she|it)\s+were\b/,"With I / he / she / it use 'was'."],
+ [/\b(you|we|they)\s+was\b/,"With you / we / they use 'were'."],
+ [/\b(goed|buyed|eated|writed|maked|teached|runned|comed|gived|taked|winned)\b/,"Irregular verb: go→went, write→wrote, make→made, take→took, win→won."]];
+function evaluate(raw,conf,dur,q){
+  const text=raw.toLowerCase().replace(/[’]/g,"'");
+  const w=text.replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
+  const kw=[...new Set(q[1].split(' '))].filter(k=>w.includes(k)||text.includes(k)).length;
+  const tipsL=[];let errs=0;
+  ERR.forEach(([re,t])=>{if(re.test(text)){errs++;tipsL.push(t)}});
+  const okG=new RegExp(q[2],'i').test(text);if(!okG)tipsL.push(q[3]);
+  const fill=(text.match(/\b(um+|uh+|eh+|er+|mmm+)\b/g)||[]).length;
+  const clamp=(n,a=10,b=100)=>Math.max(a,Math.min(b,Math.round(n)));
+  const gram=clamp(100-25*errs-(okG?0:15)-(w.length<3?15:0),15);
+  const vocab=kw?clamp(45+kw*18):30;
+  let pace=25;if(dur>1){const wps=w.length/dur;pace=wps>=1.2&&wps<=3.5?35:wps>.7?20:8}
+  const flu=clamp(Math.min(1,w.length/8)*65+pace-fill*6);
+  const pron=conf?clamp(conf*100):null;
+  const inter=clamp((kw?50:20)+(w.length>=5?25:w.length>=3?12:0)+(okG?25:0));
+  const arr=[flu,vocab,gram,inter].concat(pron===null?[]:[pron]);
+  return{flu,vocab,gram,pron,inter,total:Math.round(arr.reduce((a,b)=>a+b,0)/arr.length),tips:tipsL,words:w.length};
+}
+
+/* ---------- 5) SESIÓN ---------- */
+let S={busy:false};
+function startSession(i){
+  S={i,topic:TOPICS[i],tier:TOPICS[i].lv,turn:0,used:[],q:null,res:[],busy:true};
+  view.innerHTML=`<div class="dots">${Array.from({length:TURNS},(_,k)=>`<i id="d${k}"></i>`).join('')}</div>
+  <h2>${S.topic.icon} ${S.topic.name}</h2>
+  <div class="chat" id="chat"></div>
+  <div class="live" id="live"></div>
+  <div class="ctrl"><button id="mic" onclick="toggleMic()" title="Hablar">🎤</button></div>
+  <div class="ctrl" style="margin-top:10px">
+    <button class="btn" onclick="hint()">💡 Pista</button>
+    <button class="btn" onclick="repeatQ()">🔁 Repetir</button>
+    <button class="btn" onclick="quit()">⬅ Salir</button></div>
+  <div class="txt"><input id="inp" placeholder="¿Sin micrófono? Escribe tu respuesta en inglés…" onkeydown="if(event.key==='Enter')sendTxt()"><button class="btn p" onclick="sendTxt()">Enviar</button></div>
+  <p class="note">Toca el micrófono, habla, y vuelve a tocarlo para terminar. Mejor con Chrome o Edge.</p>`;
+  nextQ("Hi! I'm BrainBot, your speaking partner. Let's start! Answer with short, clear sentences. ");
+}
+function nextQ(prefix=''){
+  // elige pregunta del tier actual (o el más cercano) que no se haya usado
+  const order=[S.tier,S.tier-1,S.tier+1,S.tier-2,S.tier+2].filter(t=>t>=0&&t<=2);
+  for(const t of order){const c=S.topic.tiers[t].find(q=>!S.used.includes(q[0]));if(c){S.q=c;break}}
+  S.used.push(S.q[0]);S.turn++;
+  document.querySelectorAll('.dots i').forEach((d,k)=>d.className=k<S.turn-1?'done':k===S.turn-1?'on':'');
+  msg('bot',S.q[0]);S.busy=true;$('#mic').className='busy';
+  say(prefix+S.q[0],()=>{S.busy=false;$('#mic').className=''});
+}
+function msg(c,t){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;$('#chat').append(d);$('#chat').scrollTop=1e5}
+function sendTxt(){const v=$('#inp').value.trim();if(!v||S.busy)return;$('#inp').value='';answer(v,null,0)}
+function hint(){const t='Hint: '+S.q[3];msg('bot','💡 '+S.q[3]);say(t)}
+function repeatQ(){say(S.q[0])}
+function quit(){speechSynthesis.cancel();rec&&listening&&rec.abort();S.busy=false;home()}
+
+function answer(text,conf,dur){
+  if(S.busy)return;S.busy=true;
+  msg('me',text);$('#live').textContent='';$('#mic').className='busy';setRobot('thinking');
+  const ev=evaluate(text,conf,dur,S.q);S.res.push(ev);
+  // feedback inmediato
+  const best=[['Fluidez',ev.flu],['Vocabulario',ev.vocab],['Gramática',ev.gram],['Interacción',ev.inter]].sort((a,b)=>b[1]-a[1])[0][0];
+  const praise=ev.total>=80?"Excellent! Great job!":ev.total>=60?"Good! You're improving!":ev.total>=40?"Nice try! Keep going!":"Don't worry, let's try again together!";
+  const fb=document.createElement('div');fb.className='fb';
+  fb.innerHTML=`<b>${ev.total}/100</b> · ${praise}<div class="mini"><span>Fluidez ${ev.flu}</span><span>Vocab ${ev.vocab}</span><span>Gramática ${ev.gram}</span><span>Pronun. ${ev.pron??'—'}</span><span>Interacción ${ev.inter}</span></div>
+  ✅ Fortaleza: <b>${best}</b>${ev.tips.length?`<br>📝 Mejora: ${ev.tips[0]}`:''}`;
+  $('#chat').append(fb);$('#chat').scrollTop=1e5;
+  // adaptación de dificultad dentro de la sesión
+  S.tier=ev.total>=75?Math.min(2,S.tier+1):ev.total<50?Math.max(0,S.tier-1):S.tier;
+  if(ev.total>=75)setTimeout(()=>setRobot('happy'),300);
+  const spoken=praise+' '+(ev.tips.length?ev.tips[0]+' ':'');
+  setTimeout(()=>{
+    if(S.turn<TURNS)nextQ(spoken+' Next question. ');
+    else say(spoken+" That's all! Let's see your results.",finish);
+  },700);
+}
+
+function finish(){
+  const avg=k=>{const v=S.res.map(r=>r[k]).filter(x=>x!==null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
+  const d={Fluidez:avg('flu'),Vocabulario:avg('vocab'),'Gramática':avg('gram'),'Pronunciación':avg('pron'),'Interacción':avg('inter')};
+  const total=avg('total'),old=ST.skill,id=S.topic.id;
+  const wasUnlocked=TOPICS.map((_,i)=>unlocked(i));
+  ST.skill=Math.max(0,Math.min(100,Math.round(ST.skill*.7+total*.3)));   // sube o baja según desempeño real
+  ST.xp+=Math.round(total*1.5)+10;
+  ST.best[id]=Math.max(ST.best[id]||0,total);
+  ST.hist.unshift({d:new Date().toLocaleDateString('es'),t:S.topic.name,s:total});ST.hist=ST.hist.slice(0,15);save();header();
+  const newly=TOPICS.filter((_,i)=>!wasUnlocked[i]&&unlocked(i));
+  const ent=Object.entries(d).filter(e=>e[1]!==null).sort((a,b)=>b[1]-a[1]);
+  const diff=ST.skill-old;
+  setRobot(total>=70?'happy':'idle');
+  view.innerHTML=`<h2>🏁 Resultados: ${S.topic.name}</h2><div class="big">${total}/100</div>
+  ${Object.entries(d).map(([k,v])=>`<div class="sc"><span>${k}</span><div class="bar"><i style="width:${v??0}%"></i></div><b>${v??'—'}</b></div>`).join('')}
+  <p style="margin-top:12px">✅ <b>Fortalezas:</b> ${ent[0][0]} y ${ent[1][0]}.<br>📈 <b>Para mejorar:</b> ${ent[ent.length-1][0]}.</p>
+  <p style="margin-top:8px">Tu nivel: <b>${LV[level()]}</b> (${old} → ${ST.skill}${diff>0?' ⬆️':diff<0?' ⬇️':''})</p>
+  ${newly.length?`<p style="margin-top:8px;color:var(--ok)"><b>🔓 ¡Desbloqueaste:</b> ${newly.map(t=>t.name).join(', ')}!</p>`:total<65?'<p class="note">Necesitas 65+ para desbloquear el siguiente tema. ¡Tú puedes!</p>':''}
+  <div class="ctrl" style="margin-top:16px"><button class="btn p" onclick="startSession(${S.i})">🔁 Practicar de nuevo</button><button class="btn" onclick="home()">🏠 Inicio</button></div>`;
+  say(total>=70?`Amazing work! You scored ${total}. I'm so proud of you!`:`You scored ${total}. Every practice makes you better. Let's try again soon!`);
+}
+
+/* ---------- 6) VISTA INICIAL ---------- */
+const view=$('#view');
+function home(){
+  header();setRobot('idle');
+  view.innerHTML=`<h2>Elige un tema · Pertenencia cultural / Personajes históricos</h2>
+  ${LV.map((n,l)=>`<div class="tier"><h3>Nivel ${l+1} · ${n}</h3><div class="topics">${TOPICS.map((t,i)=>t.lv!==l?'':`
+    <button class="topic ${unlocked(i)?'':'lock'}" ${unlocked(i)?`onclick="startSession(${i})"`:''}>
+      ${ST.best[t.id]?`<span class="badge">★ ${ST.best[t.id]}</span>`:''}<span style="font-size:1.6rem">${unlocked(i)?t.icon:'🔒'}</span>
+      <b>${t.name}</b><small>${t.desc}</small></button>`).join('')}</div></div>`).join('')}
+  <h2 style="margin-top:8px">📊 Historial</h2>
+  ${ST.hist.length?ST.hist.map(h=>`<div class="hist"><span>${h.d} · ${h.t}</span><b>${h.s}/100</b></div>`).join(''):'<p class="note">Aún no hay conversaciones. ¡Empieza tu primera!</p>'}
+  <p class="note">Para desbloquear el siguiente tema consigue 65+ puntos en el anterior.</p>`;
+  $('#bubble').textContent="Hi! I'm BrainBot. Pick a topic and let's talk! 👋";
+}
+home();
+</script>
+</body>
+</html>
